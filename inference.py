@@ -489,7 +489,7 @@ def parse_args() -> argparse.Namespace:
         help="Checkpoint path pattern (e.g., 'best_{model}({seed}).pt' or 'checkpoints/{model}_seed{seed}.pt')"
     )
     parser.add_argument(
-        "--base_dir", type=str, default="please input your path",
+        "--base_dir", type=str, default="data",
         help="Base directory where meta CSVs are located"
     )
     parser.add_argument(
