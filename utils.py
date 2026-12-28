@@ -1,3 +1,4 @@
+import os
 import random
 from argparse import Namespace
 from typing import List, Tuple, Optional, Callable
@@ -37,10 +38,11 @@ use_cuda = torch.cuda.is_available()
 device = torch.device('cuda' if use_cuda else 'cpu')
 print(device)
 
-TRAIN_META = ""
-VAL_META = ""
-TEST_META  = ""
-STATS_PKL   = ""
+DATA_DIR   = os.environ.get("DAF_DATA_DIR", "data")
+TRAIN_META = os.path.join(DATA_DIR, "train.csv")
+VAL_META   = os.path.join(DATA_DIR, "val.csv")
+TEST_META  = os.path.join(DATA_DIR, "test.csv")
+STATS_PKL  = os.path.join(DATA_DIR, "stats.pkl")
 SEQ_LEN        = 512
 PRED_LEN       = 90
 INPUT_DIM      = 6
@@ -129,6 +131,7 @@ def train_epoch(model, loader, optimizer, scaler, criterion, criterion_mae):
     return loss_sum / n, mae_sum / n
 
 
+@torch.no_grad()
 def eval_epoch(model, loader, criterion, criterion_mae):
     model.eval()
     loss_sum = mae_sum = 0.0

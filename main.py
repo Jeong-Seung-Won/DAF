@@ -1,13 +1,21 @@
-import time, math, copy, importlib, pprint, os
-os.environ["CUDA_VISIBLE_DEVICES"] = "6"
+import argparse, time, math, copy, random
+import numpy as np
 import torch
 import torch.nn as nn
 from torch.amp import GradScaler, autocast
 from config import MODEL_ZOO, CFG_REGISTRY     
 from utils import (                 
     build_train_loader, build_val_loader, build_test_loader,
-    train_epoch, eval_epoch, eval_epoch_denorm
+    train_epoch, eval_epoch
 )
+
+parser = argparse.ArgumentParser(description="Train DAF and evaluate it on the test split")
+parser.add_argument("--seed", type=int, default=1, help="Random seed, also used in the checkpoint name")
+args = parser.parse_args()
+
+random.seed(args.seed)
+np.random.seed(args.seed)
+torch.manual_seed(args.seed)
 
 DEVICE         = "cuda" if torch.cuda.is_available() else "cpu"
 LR             = 1e-4
@@ -68,7 +76,7 @@ for key, base_cfg in CFG_REGISTRY.items():
         if val_mse < best_val - 1e-5:
             best_val = val_mse
             patience = 0
-            torch.save(model.state_dict(), f"best_{key}_5B.pt")
+            torch.save(model.state_dict(), f"best_{key}({args.seed}).pt")
         else:
             patience += 1
             if patience >= EARLY_PATIENCE:
@@ -77,7 +85,7 @@ for key, base_cfg in CFG_REGISTRY.items():
     
     # ─ test best ckpt
     best_model = model_cls(cfg).to(DEVICE)
-    state_dict = torch.load(f"best_{key}_5B.pt", map_location=DEVICE)
+    state_dict = torch.load(f"best_{key}({args.seed}).pt", map_location=DEVICE)
 
     
     if any(k.startswith("module.") for k in state_dict.keys()):
@@ -107,4 +115,3 @@ for k, v in results.items():
           f"Test MSE {v['test_mse']:.8f}  MAE {v['test_mae']:.8f}")
 
 print("\n Best model:", best_overall)
-
